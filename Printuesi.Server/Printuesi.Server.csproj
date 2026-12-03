@@ -7,6 +7,8 @@
 		<SpaRoot>..\printuesi.client</SpaRoot>
 		<SpaProxyLaunchCommand>npm run dev</SpaProxyLaunchCommand>
 		<SpaProxyServerUrl>http://localhost:5173</SpaProxyServerUrl>
+		<UserSecretsId>c088f158-8a72-4185-870b-5baef0cd90b8</UserSecretsId>
+		<DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -28,6 +30,8 @@
 		</PackageReference>
 
 		<PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
+
+		<PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.24.2-preview.1" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.2" />
 		<PackageReference Include="PDFsharp" Version="6.2.4" />

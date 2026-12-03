@@ -1,0 +1,70 @@
+
+services:
+
+  #  PostgreSQL
+  postgres:
+    image: postgres:17
+
+    environment:
+      POSTGRES_DB: PrintuesiDb
+      POSTGRES_USER: printuesi
+      POSTGRES_PASSWORD: ${PRINTUESI_TEST_DB_PASSWORD:?Password required}
+
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U printuesi -d PrintuesiDb
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - printuesi-network
+
+
+  # TrueNAS SMB verification
+  labels-check:
+    image: alpine:3.21
+
+    profiles:
+      - verify
+
+    volumes:
+      - type: volume
+        source: truenas-zyra
+        target: /mnt/zyra
+        read_only: true
+
+    command:
+      - sh
+      - -ec
+      - |
+        test -d /mnt/zyra/Private_Label
+        ls -lah /mnt/zyra/Private_Label
+        find /mnt/zyra/Private_Label -type f -iname '*.pdf' -print -quit | grep .
+
+    networks:
+      - printuesi-network
+
+
+# TrueNAS definitions and connection
+volumes:
+
+  postgres-data:
+
+  truenas-zyra:
+    driver: local
+
+    driver_opts:
+      type: cifs
+      device: "//${TRUENAS_HOST:?Required}/${TRUENAS_SHARE:?Required}"
+      o: "username=${TRUENAS_USER:?Required},password=${TRUENAS_PASSWORD:?Required},vers=3.1.1,ro,file_mode=0444,dir_mode=0555"
+
+
+networks:
+
+  printuesi-network:
+    driver: bridge
