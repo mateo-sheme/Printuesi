@@ -25,4 +25,7 @@ jobs:
 
      - name: Build backend
        run: dotnet build Printuesi.Server/Printuesi.Server.csproj --configuration Release --no-restore  #builds the backend project in release mode
+
+     - name: Run unit tests
+       run: dotnet test Printuesi.Server.Tests/Printuesi.Server.Tests.csproj --no-build --verbosity normal  #runs the unit tests for the backend project
   
