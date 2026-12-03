@@ -7,6 +7,7 @@ on:
 permissions:
   contents: read  #give permission to read the repo, not yet necessary to modify it
 
+#job 1 building the backend
 jobs: 
   build-backend:
     runs-on: ubuntu-latest  #runs on the latest version of ubuntu
@@ -29,3 +30,27 @@ jobs:
      - name: Run unit tests
        run: dotnet test Printuesi.Server.Tests/Printuesi.Server.Tests.csproj --no-build --verbosity normal  #runs the unit tests for the backend project
   
+#job 2 building the frontend
+    build-frontend:
+      runs-on: ubuntu-latest  #runs on the latest version of ubuntu
+
+
+      defaults:
+         run:
+           working-directory: printuesi.Client  #sets the working directory to the frontend project
+
+      steps:
+       - name: Download project code
+         uses: actions/checkout@v7  #checks out the code from the repo
+
+       - name: Install Node.js
+         uses: actions/setup-node@v3
+         with:
+           node-version: '26.13.1'  #installs Node.js version of the project
+           package-manager-cache: false
+
+       - name: Install dependencies
+         run: npm ci
+
+       - name: Build React frontend
+         run: npm run build  #builds the frontend project
