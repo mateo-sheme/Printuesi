@@ -1,0 +1,28 @@
+name: Printuesi Backend CI
+
+on: 
+  push:  #starts as soon as we push a change
+  pull_request:  #checks code changes before they are merged
+
+permissions:
+  contents: read  #give permission to read the repo, not yet necessary to modify it
+
+jobs: 
+  build-backend:
+    runs-on: ubuntu-latest  #runs on the latest version of ubuntu
+
+    steps:
+     - name: Download project code
+       uses: actions/checkout@v7  #checks out the code from the repo
+
+     - name: Install .NET 10
+       uses: actions/setup-dotnet@v6
+       with:
+         dotnet-version: '10.0.x'  #installs .NET 10
+
+     - name: Restore dependencies
+       run: dotnet restore Printuesi.Server/Printuesi.Server.csproj  #restores dependencies for the backend project
+
+     - name: Build backend
+       run: dotnet build Printuesi.Server/Printuesi.Server.csproj --configuration Release --no-restore  #builds the backend project in release mode
+  
