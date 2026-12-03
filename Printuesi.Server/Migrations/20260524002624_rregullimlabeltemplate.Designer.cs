@@ -12,8 +12,8 @@ using Printuesi.Server.Data;
 namespace Printuesi.Server.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260524002624_rregullimlabeltemplate")]
-    partial class rregullimlabeltemplate
+    [Migration("20260524002624_Rregullimlabeltemplate")]
+    partial class Rregullimlabeltemplate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

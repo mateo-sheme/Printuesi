@@ -14,8 +14,7 @@ export default function Topbar({ onMenuClick }) {
             </button>
 
             <div className="topbar-title">
-                <strong>Property of Çini-2009 shpk®</strong>
-                <strong>Mateo Sheme</strong>
+                <strong>Made by Mateo Sheme</strong>
             </div>
 
             <div className="topbar-actions">

@@ -5,7 +5,7 @@
 namespace Printuesi.Server.Migrations
 {
     /// <inheritdoc />
-    public partial class datasisot : Migration
+    public partial class Datasisot  : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

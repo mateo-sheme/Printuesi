@@ -12,8 +12,8 @@ using Printuesi.Server.Data;
 namespace Printuesi.Server.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260615010517_datasisot")]
-    partial class datasisot
+    [Migration("20260615010517_Datasisot ")]
+    partial class Datasisot 
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

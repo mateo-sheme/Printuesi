@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Printuesi.Server.Migrations
 {
     /// <inheritdoc />
-    public partial class rregullimlabeltemplate : Migration
+    public partial class Rregullimlabeltemplate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
