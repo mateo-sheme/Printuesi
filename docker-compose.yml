@@ -6,9 +6,9 @@ services:
     image: postgres:17
 
     environment:
-      POSTGRES_DB: ${PRINTUESI_DB:?Required}
-      POSTGRES_USER: ${PRINTUESI_USER:?Required}
-      POSTGRES_PASSWORD: ${PRINTUESI_TEST_DB_PASSWORD:?Password required}
+      POSTGRES_DB: PrintuesiDb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Password1@
 
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -60,8 +60,8 @@ volumes:
 
     driver_opts:
       type: cifs
-      device: "//${TRUENAS_HOST:?Required}/${TRUENAS_SHARE:?Required}"
-      o: "username=${TRUENAS_USER:?Required},password=${TRUENAS_PASSWORD:?Required},vers=3.1.1,ro,file_mode=0444,dir_mode=0555"
+      device: "//192.168.88.202/Zyra"
+      o: "username=printuesi,password=printuesi.app,vers=3.1.1,ro,file_mode=0444,dir_mode=0555"
 
 
 networks:
