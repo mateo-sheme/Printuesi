@@ -6,8 +6,8 @@ services:
     image: postgres:17
 
     environment:
-      POSTGRES_DB: PrintuesiDb
-      POSTGRES_USER: printuesi
+      POSTGRES_DB: ${PRINTUESI_DB:?Required}
+      POSTGRES_USER: ${PRINTUESI_USER:?Required}
       POSTGRES_PASSWORD: ${PRINTUESI_TEST_DB_PASSWORD:?Password required}
 
     volumes:
