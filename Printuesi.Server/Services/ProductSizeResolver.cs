@@ -1,6 +1,6 @@
 ﻿namespace Printuesi.Server.Services
 
-//purpose of this class is to search dictionary and if it return Mini it finds the product code under that size
+    //purpose of this class is to search dictionary and if it return Mini it finds the product code under that size
 // it also ignores uppercase or lowercasse differences so that we dont case sensitivity
 {
     public class ProductSizeResolver

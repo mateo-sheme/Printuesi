@@ -22,35 +22,34 @@ jobs:
          dotnet-version: '10.0.x'  #installs .NET 10
 
      - name: Restore dependencies
-       run: dotnet restore Printuesi.Server/Printuesi.Server.csproj  #restores dependencies for the backend project
+       run: dotnet restore Printuesi.Server.Tests/Printuesi.Server.Tests.csproj  #restores dependencies for the backend project
 
      - name: Build backend
        run: dotnet build Printuesi.Server/Printuesi.Server.csproj --configuration Release --no-restore  #builds the backend project in release mode
 
      - name: Run unit tests
-       run: dotnet test Printuesi.Server.Tests/Printuesi.Server.Tests.csproj --no-build --verbosity normal  #runs the unit tests for the backend project
+       run: dotnet test Printuesi.Server.Tests/Printuesi.Server.Tests.csproj --configuration Release --no-restore --verbosity normal  #runs the unit tests for the backend project
   
 #job 2 building the frontend
-    build-frontend:
-      runs-on: ubuntu-latest  #runs on the latest version of ubuntu
+  build-frontend:
+    runs-on: ubuntu-latest  #runs on the latest version of ubuntu
 
+    defaults:
+      run:
+        working-directory: printuesi.client  #sets the working directory to the frontend project
 
-      defaults:
-         run:
-           working-directory: printuesi.Client  #sets the working directory to the frontend project
+    steps:
+      - name: Download project code
+        uses: actions/checkout@v7  #checks out the code from the repo
 
-      steps:
-       - name: Download project code
-         uses: actions/checkout@v7  #checks out the code from the repo
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26.13.1'  #installs Node.js version of the project
+          package-manager-cache: false
 
-       - name: Install Node.js
-         uses: actions/setup-node@v3
-         with:
-           node-version: '26.13.1'  #installs Node.js version of the project
-           package-manager-cache: false
+      - name: Install dependencies
+        run: npm ci
 
-       - name: Install dependencies
-         run: npm ci
-
-       - name: Build React frontend
-         run: npm run build  #builds the frontend project
+      - name: Build React frontend
+        run: npm run build  #builds the frontend project
