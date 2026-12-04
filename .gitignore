@@ -12,6 +12,8 @@
 .env
 .env.*
 !.env.example
+/cups/epson-driver.deb
+/cups/EpsonLabel.ppd
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

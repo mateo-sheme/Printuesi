@@ -24,6 +24,8 @@ services:
     networks:
       - printuesi-network
 
+    restart: unless-stopped
+
 
   # TrueNAS SMB verification
   labels-check:
@@ -51,8 +53,6 @@ services:
 
   
   backend:
-    profiles:
-      - pending-cups
 
     build:
       context: .
@@ -77,6 +77,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      cups:
+        condition: service_healthy
 
     volumes:
       # Read original PDF templates from TrueNAS
@@ -92,21 +94,80 @@ services:
         source: printuesi-output
         target: /app/wwwroot/labels_output
 
+      - type: volume
+        source: aspnet-dpkeys
+        target: /home/app/.aspnet/DataProtection-Keys
+
     networks:
       - printuesi-network
 
     restart: unless-stopped
 
+  frontend:
+    build:
+      context: ./printuesi.client
+      dockerfile: Dockerfile
+    
+    image: printuesi-frontend:latest
+
+    ports:
+      - "127.0.0.1:8081:80"
+
+    depends_on:
+      backend:
+        condition: service_started
+
+    networks:
+      - printuesi-network
+
+    restart: unless-stopped
+
+  cups:
+    build:
+      context: ./cups
+      dockerfile: Dockerfile
+
+    image: printuesi-cups:test
+
+    environment:
+      CUPS_QUEUE_NAME: "${CUPS_QUEUE_NAME:?Required}"
+      CUPS_DEVICE_URI: "${CUPS_DEVICE_URI:?Required}"
+      CUPS_ENABLE_PRINTING: "${CUPS_ENABLE_PRINTING:?Required}"
+
+    volumes:
+      - cups-config:/etc/cups
+      - cups-spool:/var/spool/cups
+
+    networks:
+      - printuesi-network
+
+    restart: unless-stopped
+
+    stop_grace_period: 30s
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'lpstat -r | grep -q "scheduler is running" && lpstat -v "$$CUPS_QUEUE_NAME" >/dev/null 2>&1'
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+
 
 
 # TrueNAS definitions and connection
 volumes:
+  postgres-data: {}
+  cups-config: {}
+  cups-spool: {}
+  printuesi-output: {}
+  aspnet-dpkeys: {}
 
-  postgres-data:
-
+  # TrueNAS SMB storage
   truenas-zyra:
     driver: local
-
     driver_opts:
       type: cifs
       device: "//${TRUENAS_HOST:?Required}/${TRUENAS_SHARE:?Required}"
