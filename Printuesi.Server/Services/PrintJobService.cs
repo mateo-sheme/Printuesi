@@ -45,19 +45,35 @@ namespace Printuesi.Server.Services
             _logger = logger;
             _env = env;
 
+
+            var webRootPath = env.WebRootPath
+                ?? Path.Combine(env.ContentRootPath, "wwwroot");
+
             _labelsBasePath = config["Labels:BasePath"]
-                ?? Path.Combine(env.WebRootPath, "labels");
+                ?? Path.Combine(webRootPath, "labels");
 
-            _outputBasePath = Path.Combine(env.WebRootPath, "labels_output");
+            _outputBasePath = Path.Combine(webRootPath, "labels_output");
 
-            var configuredDriverBasePath = config["Drivers:BasePath"] ?? "drivers";
+            var configuredDriverBasePath = config["Drivers:BasePath"];
 
-            _driversBasePath = Path.IsPathRooted(configuredDriverBasePath)
-                ? configuredDriverBasePath
-                : Path.Combine(env.WebRootPath, configuredDriverBasePath);
+            _driversBasePath = string.IsNullOrWhiteSpace(configuredDriverBasePath)
+                ? Path.Combine(webRootPath, "drivers")
+                : Path.IsPathRooted(configuredDriverBasePath)
+                    ? configuredDriverBasePath
+                    : Path.Combine(webRootPath, configuredDriverBasePath);
 
+            // Generated PDFs must be stored in a writable directory.
             Directory.CreateDirectory(_outputBasePath);
-            Directory.CreateDirectory(_driversBasePath);
+
+            // Driver files may be stored on a read-only volume.
+            // Do not attempt to create their directory for every API request.
+            if (!Directory.Exists(_driversBasePath))
+            {
+                _logger.LogWarning(
+                    "Printer drivers directory does not exist: {Path}",
+                    _driversBasePath);
+            }
+
         }
 
         // ─────────────────────────────────────────────────────────────────────

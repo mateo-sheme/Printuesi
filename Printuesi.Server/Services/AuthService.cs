@@ -34,7 +34,7 @@ namespace Printuesi.Server.Services
                 //verify password to hashed
                 var result = _hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
 
-                if(result != PasswordVerificationResult.Success) return null;
+                if(result != PasswordVerificationResult.Failed) return null;
 
                 var token = GenerateToken(user);
                 var expiryHours = int.Parse(_config["Jwt:ExpiryHours"] ?? "8");

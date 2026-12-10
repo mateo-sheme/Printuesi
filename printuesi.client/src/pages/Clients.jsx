@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { clientsApi } from "../api/clientsApi";
+import { useAuth } from "../contexts/auth/useAuth";
 
 const STATUS_FILTERS = [
     { value: "", label: "All" },
@@ -66,6 +67,7 @@ function getClientNipt(client) {
 }
 
 export default function Clients() {
+    const { isAdmin } = useAuth();
     const [clients, setClients] = useState([]);
     const [selectedClient, setSelectedClient] = useState(null);
     const [clientJobs, setClientJobs] = useState([]);
@@ -76,6 +78,19 @@ export default function Clients() {
     const [loading, setLoading] = useState(true);
     const [jobsLoading, setJobsLoading] = useState(false);
     const [error, setError] = useState("");
+    const [showCreateClient, setShowCreateClient] = useState(false);
+    const [newClientName, setNewClientName] = useState("");
+    const [newClientNipt, setNewClientNipt] = useState("");
+    const [creatingClient, setCreatingClient] = useState(false);
+    const [createError, setCreateError] = useState("");
+    const [editingClient, setEditingClient] = useState(null);
+    const [deletingClient, setDeletingClient] = useState(null);
+    const [editName, setEditName] = useState("");
+    const [editNipt, setEditNipt] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [formError, setFormError] = useState("");
+    const [success, setSuccess] = useState("");
+
 
     useEffect(() => {
         let cancelled = false;
@@ -161,31 +176,105 @@ export default function Clients() {
         });
     }, [clients, search]);
 
-    async function selectClient(client) {
+    function selectClient(client) {
         setSelectedClient(client);
         setClientJobs([]);
         setError("");
+    }
 
-        const clientID = getClientId(client);
+    function openEdit(client) {
+        setEditingClient(client);
+        setEditName(getClientName(client));
+        setEditNipt(getClientNipt(client));
+        setFormError("");
+    }
 
-        if (!clientID) {
-            setError("Selected client does not have a valid ClientID.");
+    async function handleEdit(event) {
+        event.preventDefault();
+        if (saving || !editingClient) return;
+        const name = editName.trim();
+        if (!name) {
+            setFormError("Client name is required.");
+            return;
+        }
+        const id = getClientId(editingClient);
+        setSaving(true);
+        setFormError("");
+        try {
+            await clientsApi.update(id, { name, nipt: editNipt.trim() });
+            const refreshed = await clientsApi.getAll();
+            const next = Array.isArray(refreshed) ? refreshed : [];
+            setClients(next);
+            setSelectedClient((current) =>
+                current && getClientId(current) === id
+                    ? (next.find((client) => getClientId(client) === id) ?? null)
+                    : current
+            );
+            setEditingClient(null);
+            setSuccess("Client updated successfully.");
+        } catch (err) {
+            setFormError(err.message || "Failed to update client.");
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function handleDelete() {
+        if (saving || !deletingClient) return;
+        const id = getClientId(deletingClient);
+        setSaving(true);
+        setFormError("");
+        try {
+            await clientsApi.delete(id);
+            setClients((current) => current.filter((client) => getClientId(client) !== id));
+            setSelectedClient((current) =>
+                current && getClientId(current) === id ? null : current
+            );
+            setClientJobs([]);
+            setDeletingClient(null);
+            setSuccess("Client deleted successfully.");
+        } catch (err) {
+            setFormError(err.message || "Failed to delete client. It may have linked print jobs.");
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function handleCreateClient(event) {
+        event.preventDefault();
+        if (creatingClient) return;
+
+        const name = newClientName.trim();
+        const nipt = newClientNipt.trim();
+        if (!name) {
+            setCreateError("Client name is required.");
             return;
         }
 
-        setJobsLoading(true);
+        setCreatingClient(true);
+        setCreateError("");
 
         try {
-            const result = await clientsApi.getPrintJobs(
-                clientID,
-                jobStatusFilter
-            );
+            // Expects the backend CreateClientRequest to accept name and nipt.
+            const createdClient = await clientsApi.create({ name, nipt });
+            const updatedClients = await clientsApi.getAll();
 
-            setClientJobs(Array.isArray(result) ? result : []);
+            setClients(Array.isArray(updatedClients) ? updatedClients : []);
+            setSearch("");
+            setNewClientName("");
+            setNewClientNipt("");
+            setShowCreateClient(false);
+            setError("");
+
+            if (getClientId(createdClient)) {
+                // Existing effect loads print history for the newly selected client.
+                setSelectedClient(createdClient);
+                setClientJobs([]);
+            }
         } catch (err) {
-            setError(err.message || "Failed to load client print jobs.");
+            setCreateError(err.message || "Failed to create client.");
         } finally {
-            setJobsLoading(false);
+            setCreatingClient(false);
         }
     }
 
@@ -205,6 +294,12 @@ export default function Clients() {
             </section>
 
             {error && <div className="alert alert-danger">{error}</div>}
+            {success && (
+                <div className="alert alert-success d-flex justify-content-between align-items-center">
+                    <span>{success}</span>
+                    <button type="button" className="btn-close" aria-label="Dismiss" onClick={() => setSuccess("")} />
+                </div>
+            )}
 
             <section className="panel-card compact-panel">
                 <div className="clients-top-row">
@@ -214,13 +309,27 @@ export default function Clients() {
                         <p>Select one client to view its print jobs.</p>
                     </div>
 
-                    <div className="clients-search-box">
-                        <input
-                            className="form-control"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search by client name or NIPT..."
-                        />
+                    <div className="d-flex align-items-center justify-content-end gap-2 flex-wrap">
+                        <div className="clients-search-box" style={{ width: "min(230px, 100%)" }}>
+                            <input
+                                className="form-control"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder="Search by client name or NIPT..."
+                            />
+                        </div>
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                className="btn btn-primary-gradient"
+                                onClick={() => {
+                                    setCreateError("");
+                                    setShowCreateClient(true);
+                                }}
+                            >
+                                + Add Client
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -282,19 +391,31 @@ export default function Clients() {
                             </p>
                         </div>
 
-                        <select
-                            className="form-select jobs-status-filter"
-                            value={jobStatusFilter}
-                            onChange={(event) =>
-                                setJobStatusFilter(event.target.value)
-                            }
-                        >
-                            {STATUS_FILTERS.map((item) => (
-                                <option key={item.value} value={item.value}>
-                                    {item.label}
-                                </option>
-                            ))}
-                        </select>
+                        <div className="d-flex gap-2 flex-wrap align-items-center">
+                            {isAdmin && (
+                                <>
+                                    <button type="button" className="btn btn-soft" onClick={() => openEdit(selectedClient)}>
+                                        Edit client
+                                    </button>
+                                    <button type="button" className="btn btn-outline-danger" onClick={() => { setDeletingClient(selectedClient); setFormError(""); }}>
+                                        Delete client
+                                    </button>
+                                </>
+                            )}
+                            <select
+                                className="form-select jobs-status-filter"
+                                value={jobStatusFilter}
+                                onChange={(event) =>
+                                    setJobStatusFilter(event.target.value)
+                                }
+                            >
+                                {STATUS_FILTERS.map((item) => (
+                                    <option key={item.value} value={item.value}>
+                                        {item.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
 
                     {jobsLoading ? (
@@ -426,6 +547,137 @@ export default function Clients() {
                         </div>
                     )}
                 </section>
+            )}
+
+            {showCreateClient && (
+                <div
+                    className="modal d-block"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="create-client-title"
+                    style={{ backgroundColor: "rgba(0, 0, 0, 0.7)" }}
+                >
+                    <div className="modal-dialog modal-dialog-centered">
+                        <div className="modal-content" style={{ background: "var(--panel)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 18 }}>
+                            <form onSubmit={handleCreateClient}>
+                                <div className="modal-header" style={{ borderColor: "var(--border)" }}>
+                                    <h5 id="create-client-title" className="modal-title">
+                                        Add New Client
+                                    </h5>
+                                    <button
+                                        type="button"
+                                        className="btn-close"
+                                        aria-label="Close"
+                                        disabled={creatingClient}
+                                        onClick={() => setShowCreateClient(false)}
+                                    />
+                                </div>
+                                <div className="modal-body">
+                                    {createError && (
+                                        <div className="alert alert-danger" role="alert">
+                                            {createError}
+                                        </div>
+                                    )}
+                                    <div className="mb-3">
+                                        <label htmlFor="new-client-name" className="form-label">
+                                            Client Name *
+                                        </label>
+                                        <input
+                                            id="new-client-name"
+                                            className="form-control"
+                                            value={newClientName}
+                                            onChange={(event) => setNewClientName(event.target.value)}
+                                            maxLength={200}
+                                            autoFocus
+                                            required
+                                            disabled={creatingClient}
+                                        />
+                                    </div>
+                                    <div className="mb-3">
+                                        <label htmlFor="new-client-nipt" className="form-label">
+                                            NIPT
+                                        </label>
+                                        <input
+                                            id="new-client-nipt"
+                                            className="form-control"
+                                            value={newClientNipt}
+                                            onChange={(event) => setNewClientNipt(event.target.value)}
+                                            disabled={creatingClient}
+                                        />
+                                    </div>
+                                </div>
+                                <div className="modal-footer" style={{ borderColor: "var(--border)" }}>
+                                    <button
+                                        type="button"
+                                        className="btn btn-soft"
+                                        disabled={creatingClient}
+                                        onClick={() => setShowCreateClient(false)}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="btn btn-primary-gradient"
+                                        disabled={creatingClient || !newClientName.trim()}
+                                    >
+                                        {creatingClient ? "Creating..." : "Create Client"}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {editingClient && (
+                <div className="modal d-block" role="dialog" aria-modal="true" aria-labelledby="edit-client-title" style={{ backgroundColor: "rgba(0,0,0,0.7)", zIndex: 1100 }}>
+                    <div className="modal-dialog modal-dialog-centered">
+                        <div className="modal-content" style={{ background: "var(--panel)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 18 }}>
+                            <form onSubmit={handleEdit}>
+                                <div className="modal-header" style={{ borderColor: "var(--border)" }}>
+                                    <h5 id="edit-client-title" className="modal-title">Edit Client</h5>
+                                    <button type="button" className="btn-close" aria-label="Close" disabled={saving} onClick={() => setEditingClient(null)} />
+                                </div>
+                                <div className="modal-body">
+                                    {formError && <div className="alert alert-danger">{formError}</div>}
+                                    <div className="mb-3">
+                                        <label htmlFor="edit-client-name" className="form-label">Client Name *</label>
+                                        <input id="edit-client-name" className="form-control" value={editName} onChange={(e) => setEditName(e.target.value)} disabled={saving} maxLength={200} required autoFocus />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="edit-client-nipt" className="form-label">NIPT</label>
+                                        <input id="edit-client-nipt" className="form-control" value={editNipt} onChange={(e) => setEditNipt(e.target.value)} disabled={saving} />
+                                    </div>
+                                </div>
+                                <div className="modal-footer" style={{ borderColor: "var(--border)" }}>
+                                    <button type="button" className="btn btn-soft" disabled={saving} onClick={() => setEditingClient(null)}>Cancel</button>
+                                    <button type="submit" className="btn btn-primary-gradient" disabled={saving || !editName.trim()}>{saving ? "Saving..." : "Save changes"}</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {deletingClient && (
+                <div className="modal d-block" role="dialog" aria-modal="true" aria-labelledby="delete-client-title" style={{ backgroundColor: "rgba(0,0,0,0.7)", zIndex: 1100 }}>
+                    <div className="modal-dialog modal-dialog-centered">
+                        <div className="modal-content" style={{ background: "var(--panel)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 18 }}>
+                            <div className="modal-header" style={{ borderColor: "var(--border)" }}>
+                                <h5 id="delete-client-title" className="modal-title">Delete Client?</h5>
+                                <button type="button" className="btn-close" aria-label="Close" disabled={saving} onClick={() => setDeletingClient(null)} />
+                            </div>
+                            <div className="modal-body">
+                                {formError && <div className="alert alert-danger">{formError}</div>}
+                                <p>Delete <strong>{getClientName(deletingClient)}</strong>?</p>
+                                <p className="small" style={{ color: "var(--muted)" }}>This action cannot be undone. The server may reject deletion when print jobs are linked to this client.</p>
+                            </div>
+                            <div className="modal-footer" style={{ borderColor: "var(--border)" }}>
+                                <button type="button" className="btn btn-soft" disabled={saving} onClick={() => setDeletingClient(null)}>Cancel</button>
+                                <button type="button" className="btn btn-danger" disabled={saving} onClick={handleDelete}>{saving ? "Deleting..." : "Delete client"}</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             )}
         </div>
     );

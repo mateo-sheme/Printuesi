@@ -81,6 +81,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+await AdminInitializer.RunAsync(
+    app.Services,
+    app.Configuration,
+    app.Environment,
+    app.Logger);
+
 app.UseDefaultFiles();
 
 app.MapStaticAssets();

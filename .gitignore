@@ -367,3 +367,7 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 /Printuesi.Server/wwwroot/labels_output/manual
+
+# Generated EF Core migration bundles
+/efbundle
+/efbundle.exe

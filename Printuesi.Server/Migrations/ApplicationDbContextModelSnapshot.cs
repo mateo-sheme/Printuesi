@@ -22,6 +22,23 @@ namespace Printuesi.Server.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Printuesi.Server.Entities.AdminState", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.HasKey("Key")
+                        .HasName("pk_admin_states");
+
+                    b.ToTable("admin_states", (string)null);
+                });
+
             modelBuilder.Entity("Printuesi.Server.Entities.Clients", b =>
                 {
                     b.Property<string>("ClientID")

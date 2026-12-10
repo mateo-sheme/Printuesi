@@ -3,7 +3,7 @@ services:
 
   #  PostgreSQL
   postgres:
-    image: postgres:17
+    image: postgres:18
 
     environment:
       POSTGRES_DB: ${PRINTUESI_DB:?Required}
@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: ${PRINTUESI_DB_PASSWORD:?Password required}
 
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres18-data:/var/lib/postgresql
 
     healthcheck:
       test:
@@ -61,6 +61,9 @@ services:
     image: printuesi-backend:latest
 
     environment:
+      InitialAdmin__Enabled: "${PRINTUESI_INITIAL_ADMIN_ENABLED:-false}"
+      InitialAdmin__Username: "${PRINTUESI_ADMIN_USERNAME:-}"
+      InitialAdmin__Password: "${PRINTUESI_ADMIN_PASSWORD:-}"
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: "http://+:8080"
 
@@ -69,6 +72,8 @@ services:
       Jwt__Secret: "${PRINTUESI_JWT_SECRET:?Required}"
 
       Labels__BasePath: "/app/labels"
+
+      Drivers__BasePath: "/app/wwwroot/drivers"
 
       Printing__Mode: LocalCups
       Cups__Enabled: "true"
@@ -160,6 +165,7 @@ services:
 # TrueNAS definitions and connection
 volumes:
   postgres-data: {}
+  postgres18-data: {}
   cups-config: {}
   cups-spool: {}
   printuesi-output: {}

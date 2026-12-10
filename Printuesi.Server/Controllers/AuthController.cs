@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Printuesi.Server.Services;
 
 namespace Project.Server.Controllers
@@ -14,6 +15,7 @@ namespace Project.Server.Controllers
             _authService = authService;
         }
 
+        [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
@@ -21,17 +23,19 @@ namespace Project.Server.Controllers
 
             if (result == null)
             {
-                return Unauthorized(new { message = "Invadil name or password" });
+                return Unauthorized(new { message = "Invlid name or password" });
                 // returns: { token, userId, name, role, expiresAt }
             }
             return Ok(result);
         }
+        [Authorize]
         [HttpPost("logout")]
         public IActionResult Logout()
         {
             return Ok(new { message = "Logged out" });
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {

@@ -16,7 +16,7 @@ namespace Printuesi.Server.Data
         public DbSet<Supplies> Supplies { get; set; }
         public DbSet<SupplyUsageLogs> SupplyUsageLogs { get; set; }
         public DbSet<PrinterState> PrinterState { get; set; }
-
+        public DbSet<AdminState> AdminStates { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Users>().Property(u => u.UserID).ValueGeneratedNever();
@@ -62,6 +62,16 @@ namespace Printuesi.Server.Data
                 .WithMany()
                 .HasForeignKey(s => s.PrintJobID)
                 .OnDelete(DeleteBehavior.NoAction);
+            
+            modelBuilder.Entity<AdminState>()
+            .ToTable("admin_states");
+
+            modelBuilder.Entity<AdminState>()
+                .HasKey(a => a.Key);
+
+            modelBuilder.Entity<AdminState>()
+                .Property(a => a.Key)
+                .HasMaxLength(100);
         }
 
     }

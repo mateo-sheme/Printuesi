@@ -299,3 +299,25 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261207141735_AddAdminState') THEN
+    CREATE TABLE admin_states (
+        key character varying(100) NOT NULL,
+        completed_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_admin_states PRIMARY KEY (key)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261207141735_AddAdminState') THEN
+    INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
+    VALUES ('20261207141735_AddAdminState', '10.0.9');
+    END IF;
+END $EF$;
+COMMIT;
+
